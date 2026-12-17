@@ -1,0 +1,13 @@
+node_modules/
+.env*
+.DS_Store
+work/
+# Local credentials, client settings and backups
+.npmrc
+.codex/
+.claude/
+auth.json
+claude_desktop_config.json*
+*.pem
+*.key
+*.log
