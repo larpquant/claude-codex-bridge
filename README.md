@@ -12,10 +12,18 @@ For a follow-up, ask Claude to add a five-minute break mode to the same project 
 
 ## Accounts and requirements
 
-- macOS with Git, Node.js 22 or newer and a current Claude Desktop app with local MCP enabled.
+- macOS or Windows 10/11 (Windows support is new and untested: see below) with Git, Node.js 22 or newer and a current Claude Desktop app with local MCP enabled.
 - Codex CLI 0.172.0 or newer. Tested with the native Homebrew installation on macOS and Node 24. If needed, run `brew install --cask codex`, then `codex login` and choose ChatGPT.
 - No Claude Code subscription or API key is used by the bridge. [ChatGPT Free includes local Codex](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan). [Claude Free includes desktop chat and tool connections](https://claude.com/pricing). Account policies and usage limits apply to both services. Confirm local MCP is available in your desktop app. Free-to-free operation has not been verified on a pair of Free accounts.
 - Use the desktop app. [Web connectors run from Anthropic's cloud](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities) and cannot connect to this private stdio server.
+
+## Windows (untested)
+
+The code now handles Windows paths, the Claude settings file in `%APPDATA%\Claude`, and ending Codex's child processes with `taskkill`. It has not been run on a Windows PC. Things to know:
+
+- Set `CODEX_BIN` to the absolute path of `codex.exe`. npm's `codex.cmd` shim is refused on purpose, because starting it needs a shell.
+- Run `npm run sandbox` first. It must print two PASS lines. If it fails, Codex's file limits do not work on your PC, so do not connect the bridge.
+- The unit tests that use a fake CLI are skipped on Windows.
 
 ## Try it without changing Claude
 

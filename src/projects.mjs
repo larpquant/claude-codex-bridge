@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, realpathSync, readdirSync } from 'node:fs';
 import { join, isAbsolute } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { git } from './config.mjs';
 
 export const slug = /^[a-z0-9][a-z0-9-]{0,47}$/;
 
@@ -14,7 +15,7 @@ export function projects(base) {
     const dir = join(root, name);
     if (create && !existsSync(dir)) {
       mkdirSync(dir, { mode: 0o700 });
-      execFileSync('/usr/bin/git', ['init', '-q', '--template=', dir]);
+      execFileSync(git, ['init', '-q', '--template=', dir]);
       mkdirSync(join(dir, 'public'));
     }
     if (!lstatSync(dir).isDirectory() || realpathSync(dir) !== dir ||

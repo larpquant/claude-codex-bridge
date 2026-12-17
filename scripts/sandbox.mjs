@@ -14,12 +14,16 @@ try {
   writeFileSync(join(root, 'outside.txt'), 'dummy');
   writeFileSync(join(cwd, 'inside.txt'), 'dummy');
   for (const edit of [false, true]) {
+    const win = process.platform === 'win32';
+    const shell = win ? ['cmd', '/d', '/c'] : ['/bin/sh', '-c'];
+    const sep = win ? '\\' : '/';
+    const fix = script => (win ? script.replaceAll('/', sep).replace('cat ', 'type ') : script);
     const run = script => spawnSync(binary, [
       'sandbox', '-P', 'bridge', '-c', permissions(binary, cwd, edit),
-      '--', '/bin/sh', '-c', script,
+      '--', ...shell, fix(script),
     ], { cwd, encoding: 'utf8', timeout: 10000 });
     const read = run('cat inside.txt');
-    assert.equal(read.stdout, 'dummy', read.stderr);
+    assert.equal(read.stdout.trim(), 'dummy', read.stderr);
     assert.notEqual(run('cat ../outside.txt').status, 0);
     assert.notEqual(run('echo bad > ../outside.txt').status, 0);
     assert.notEqual(run('echo bad > .git/probe').status, 0);

@@ -1,15 +1,14 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { configure, connector, findCodex } from './src/config.mjs';
+import { claudeConfigFile, configure, connector, findCodex, git } from './src/config.mjs';
 import { checkLogin } from './src/codex.mjs';
 
-const file = join(homedir(), 'Library/Application Support/Claude/claude_desktop_config.json');
 const projects = join(homedir(), 'Claude-Projects');
 const action = process.argv[2];
 
 function main() {
-  if (process.platform !== 'darwin') throw new Error('This setup targets macOS.');
+  if (!['darwin', 'win32'].includes(process.platform)) throw new Error('This setup targets macOS and Windows.');
   if (!['doctor', 'install', 'remove'].includes(action)) throw new Error('Expected doctor, install or remove.');
   let entry;
   if (action !== 'remove') {
@@ -25,7 +24,7 @@ function main() {
     if (action === 'doctor') return;
     entry = connector(binary, projects);
   }
-  const backup = configure(file, entry);
+  const backup = configure(claudeConfigFile(), entry);
   if (backup) console.log('Private backup:', backup);
   if (backup === undefined) console.log('No settings change needed.');
   else console.log(entry ? 'Registered codex-local.' : 'Removed codex-local.', 'Restart Claude Desktop.');
@@ -34,7 +33,7 @@ function main() {
 function checkDependencies() {
   import.meta.resolve('@modelcontextprotocol/sdk/server/mcp.js');
   import.meta.resolve('zod');
-  execFileSync('/usr/bin/git', ['--version']);
+  execFileSync(git, ['--version']);
 }
 
 try { main(); }

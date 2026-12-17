@@ -1,4 +1,6 @@
-import { test } from 'node:test';
+import { test as run } from 'node:test';
+// These tests use a fake CLI started by a #! line, which Windows cannot run.
+const test = process.platform === 'win32' ? run.skip : run;
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs';

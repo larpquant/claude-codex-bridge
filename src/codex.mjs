@@ -1,14 +1,25 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { dirname, isAbsolute } from 'node:path';
+import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+
+const windows = process.platform === 'win32';
 
 function environment(binary) {
   if (!isAbsolute(binary)) throw new Error('Set CODEX_BIN to an absolute Codex CLI path.');
+  const dirs = [dirname(binary), dirname(process.execPath)];
+  if (windows) {
+    // Codex finds its login under the user profile; Windows also needs these to start programs.
+    const keep = ['USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'APPDATA', 'LOCALAPPDATA', 'SystemRoot', 'SystemDrive', 'ComSpec', 'PATHEXT', 'TEMP', 'TMP'];
+    return {
+      ...Object.fromEntries(keep.filter(k => process.env[k]).map(k => [k, process.env[k]])),
+      PATH: [...dirs, join(process.env.SystemRoot || 'C:\\Windows', 'System32')].join(delimiter),
+    };
+  }
   return {
     HOME: process.env.HOME,
-    PATH: [dirname(binary), dirname(process.execPath), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'].join(':'),
+    PATH: [...dirs, '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'].join(delimiter),
     LANG: 'en_US.UTF-8',
     ...(process.env.TMPDIR && { TMPDIR: process.env.TMPDIR }),
   };
@@ -32,9 +43,9 @@ export function permissions(binary, cwd, edit) {
     [realpathSync(binary)]: 'read',
     [process.execPath]: 'read',
     [cwd]: edit ? 'write' : 'read',
-    [cwd + '/.git']: 'read',
-    [cwd + '/.codex']: 'deny',
-    [cwd + '/.agents']: 'deny',
+    [join(cwd, '.git')]: 'read',
+    [join(cwd, '.codex')]: 'deny',
+    [join(cwd, '.agents')]: 'deny',
   };
   const rules = Object.entries(files).map(([p, mode]) => JSON.stringify(p) + '=' + JSON.stringify(mode));
   return 'permissions={bridge={filesystem={' + rules.join(',') + '},network={enabled=false}}}';
@@ -55,12 +66,17 @@ function argsFor(binary, cwd, edit) {
 export function runCodex(binary, cwd, task, edit, timeout = 600000) {
   checkLogin(binary);
   const child = spawn(realpathSync(binary), argsFor(binary, cwd, edit), {
-    cwd, detached: true, env: environment(binary), stdio: 'pipe',
+    cwd, detached: !windows, windowsHide: true, env: environment(binary), stdio: 'pipe',
   });
   const state = { status: 'running', steps: 0 };
   let answer, failed = false, complete = false, reason, killTimer;
   const signal = sig => {
     if (!child.pid) return;
+    // Windows has no process groups: taskkill /T ends the CLI and everything it started.
+    if (windows) {
+      spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+      return;
+    }
     try { process.kill(-child.pid, sig); }
     catch (e) { if (e.code !== 'ESRCH') throw e; }
   };

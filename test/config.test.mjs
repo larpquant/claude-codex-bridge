@@ -19,7 +19,7 @@ test('install and remove preserve other connectors and settings, with a private 
   const original = { preferences: { theme: 'auto' }, mcpServers: { other: { command: 'example' } } };
   writeFileSync(file, JSON.stringify(original));
   const backup = configure(file, entry);
-  assert.equal(statSync(backup).mode & 0o777, 0o600);
+  if (process.platform !== 'win32') assert.equal(statSync(backup).mode & 0o777, 0o600);
   assert.equal(readFileSync(backup, 'utf8'), JSON.stringify(original));
   assert.deepEqual(JSON.parse(readFileSync(file)).mcpServers['codex-local'], entry);
   assert.equal(configure(file, entry), undefined);
