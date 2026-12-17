@@ -75,3 +75,7 @@ One active job and one preview per bridge process. Jobs time out after ten minut
 - There is no public tunnel, arbitrary shell tool, dependency installer or long-running backend runner. Ask for a self-contained frontend. If a patch or tool is unavailable in the sandbox, ask Codex to use ordinary local file operations and report any checks it could not run.
 
 If jobs fail, run `npm run doctor`, then `npm run sandbox` to check local permissions. Check usage limits and connectivity. If Claude cannot find the server, confirm the repo hasn't moved and inspect `~/Library/Logs/Claude/mcp-server-codex-local.log` locally.
+
+## Credits
+
+Built with AI help. The first version was written by Codex (OpenAI's ChatGPT coding agent). The Windows support was added by Claude (Anthropic). Both were directed by the repository owner, who is responsible for the project.
